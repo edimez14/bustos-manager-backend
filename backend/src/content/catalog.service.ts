@@ -53,12 +53,12 @@ export class CatalogService {
   list(
     kind: EditorialKind | undefined,
     requestedPage: number,
-    filters: { locale?: CatalogLocale; status?: "published" | "draft"; q?: string; sort?: "recent" | "title" | "path"; pageSize?: number } = {},
+    filters: { locale?: CatalogLocale; status?: "published" | "draft"; q?: string; sort?: "recent" | "title" | "path"; pageSize?: number; includeArticles?: boolean } = {},
   ) {
     const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 12));
     const contentWhere: Prisma.ContentWhereInput = {
       archivedAt: null,
-      kind: kind ?? { in: [...catalogKinds] },
+      kind: kind ?? { in: filters.includeArticles ? [...catalogKinds, "ARTICLE"] : [...catalogKinds] },
       ...(filters.locale && { locale: filters.locale }),
       ...(filters.status === "published" && { publishedRevisionId: { not: null } }),
       ...(filters.status === "draft" && { publishedRevisionId: null }),

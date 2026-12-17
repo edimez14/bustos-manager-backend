@@ -21,8 +21,9 @@ export class CatalogController {
     @Query("q") q?: string,
     @Query("sort") sort?: string,
     @Query("pageSize") pageSize?: string,
+    @Query("includeArticles") includeArticles?: string,
   ) {
-    if ((kind !== undefined && kind !== "" && !isCatalogKind(kind)) ||
+    if ((kind !== undefined && kind !== "" && kind !== "ARTICLE" && !isCatalogKind(kind)) ||
       (page !== undefined && (typeof page !== "string" || !/^[1-9]\d{0,7}$/.test(page))) ||
       (locale !== undefined && locale !== "" && locale !== "es" && locale !== "en") ||
       (status !== undefined && status !== "" && status !== "published" && status !== "draft") ||
@@ -32,13 +33,14 @@ export class CatalogController {
     }
     const cleanQuery = typeof q === "string" ? q.trim().slice(0, 100) : "";
     return this.catalog.list(
-      isCatalogKind(kind) ? kind : undefined,
+      kind === "ARTICLE" || isCatalogKind(kind) ? kind : undefined,
       page ? Number(page) : 1,
       {
         locale: locale === "es" || locale === "en" ? locale : undefined,
         status: status === "published" || status === "draft" ? status : undefined,
         q: cleanQuery || undefined,
         sort: sort === "title" || sort === "path" || sort === "recent" ? sort : "recent",
+        includeArticles: includeArticles === "1",
         pageSize: pageSize ? Number(pageSize) : 12,
       },
     );

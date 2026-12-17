@@ -4,6 +4,8 @@ import { BadRequestException, Controller, Get, NotFoundException, Param, ParseUU
 import { RequirePermissions } from "../access/permissions";
 import { blockRegistry, type EditorialBlock } from "../content/block-registry";
 import { PrismaService } from "../database/prisma.service";
+import { Body, ConflictException, Post, Req } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 
 function sequence(value: unknown): number | undefined {
   if (value === undefined) return undefined;
@@ -19,6 +21,60 @@ const pageSize = 6;
 @Controller("api/admin/drafts")
 export class RevisionHistoryController {
   constructor(private readonly db: PrismaService) {}
+
+  @Post(":id/revisions")
+  @RequirePermissions("content.read", "content.write")
+  async saveVersion(
+    @Param("id", ParseUUIDPipe) contentId: string,
+    @Body() body: { lockVersion?: number },
+    @Req() request: { operator: { id: string } },
+  ) {
+    return this.db.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "Content" WHERE id = ${contentId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT "contentId" FROM "Draft" WHERE "contentId" = ${contentId}::uuid FOR NO KEY UPDATE`;
+      const media = { mediaId: true, location: true, altOverride: true, decorative: true } as const;
+      const draft = await tx.draft.findFirst({
+        where: { contentId, content: { archivedAt: null, kind: { in: ["PAGE", "ARTICLE"] } } },
+        include: {
+          mediaUses: { select: media, orderBy: { location: "asc" } },
+          taxonomies: { include: { taxonomy: true }, orderBy: { taxonomyId: "asc" } },
+          author: { include: { publishedRevision: true, routes: { where: { redirectSource: null }, take: 1 } } },
+        },
+      });
+      if (!draft) throw new NotFoundException("Borrador no disponible.");
+      if (draft.lockVersion !== body?.lockVersion) throw new ConflictException("El borrador cambió. Recarga antes de guardar la versión.");
+      const latest = await tx.revision.findFirst({
+        where: { contentId }, orderBy: { sequence: "desc" },
+        include: {
+          mediaUses: { select: media, orderBy: { location: "asc" } },
+          taxonomies: { select: { taxonomyId: true, snapshot: true }, orderBy: { taxonomyId: "asc" } },
+          authors: { select: { authorId: true, snapshot: true } },
+        },
+      });
+      const taxonomies = draft.taxonomies.map(({ taxonomy: { id, kind, name, slug } }) =>
+        ({ taxonomyId: id, snapshot: { id, kind, name, slug } }));
+      const author = draft.author;
+      const authors = author ? [{ authorId: author.id, snapshot: {
+        id: author.id, name: author.publishedRevision?.title ?? "", path: author.routes[0]?.path ?? "",
+        revisionId: author.publishedRevision?.id ?? null,
+      } }] : [];
+      if (latest && latest.title === draft.title && latest.schemaVersion === draft.schemaVersion &&
+          isDeepStrictEqual(latest.blocks, draft.blocks) && isDeepStrictEqual(latest.metadata, draft.metadata) &&
+          isDeepStrictEqual(latest.mediaUses, draft.mediaUses) && isDeepStrictEqual(latest.taxonomies, taxonomies) &&
+          isDeepStrictEqual(latest.authors, authors)) {
+        return { sequence: latest.sequence, repeated: true };
+      }
+      return tx.revision.create({
+        data: {
+          contentId, sequence: (latest?.sequence ?? 0) + 1, createdById: request.operator.id,
+          schemaVersion: draft.schemaVersion, title: draft.title,
+          blocks: draft.blocks as Prisma.InputJsonValue, metadata: draft.metadata as Prisma.InputJsonValue,
+          mediaUses: { create: draft.mediaUses }, taxonomies: { create: taxonomies }, authors: { create: authors },
+        },
+        select: { sequence: true },
+      });
+    });
+  }
 
   @Get(":id/revisions")
   @RequirePermissions("content.read")
@@ -43,8 +99,11 @@ export class RevisionHistoryController {
         where: { contentId, sequence: before ? { lt: before } : undefined },
         orderBy: { sequence: "desc" }, take: pageSize + 1, select: summary,
       });
-      const pin = await tx.originalRevision.findUnique({where:{contentId}});
-      const original = pin?.sequence ?? (await tx.revision.findFirst({where:{contentId},orderBy:{sequence:"asc"},select:{sequence:true}}))?.sequence;
+      const pin = await tx.originalRevision.findUnique({
+        where: { contentId },
+        include: { revision: { select: { id: true } } },
+      });
+      const original = pin?.sequence;
       const reference = selected ?? entries[0]?.sequence;
       const revisions = reference === undefined ? [] : await tx.revision.findMany({
         where: {
@@ -78,7 +137,7 @@ export class RevisionHistoryController {
         published: revision.id === content.publishedRevisionId,
       });
       return {
-        kind:content.kind, locale:content.locale, peerId:peer?.id, original, entries: visibleEntries.map(describe),
+        kind:content.kind, locale:content.locale, peerId:peer?.id, original, originalId: pin?.revision.id, entries: visibleEntries.map(describe),
         next: entries.length > pageSize ? visibleEntries.at(-1)?.sequence : null,
         current: current ? { ...describe(current), media: current.mediaUses } : null,
         baseline: baseline ? { ...describe(baseline), media: baseline.mediaUses } : null,
