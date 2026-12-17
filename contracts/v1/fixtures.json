@@ -1,0 +1,96 @@
+{
+  "Block": {
+    "id": "hero",
+    "type": "hero",
+    "version": 1,
+    "data": {
+      "title": "Texto editorial de prueba"
+    }
+  },
+  "Revision": {
+    "id": "rev-1",
+    "sequence": 1,
+    "blocks": []
+  },
+  "PublicDocument": {
+    "id": "p-1",
+    "path": "/prueba",
+    "locale": "es",
+    "revision": {
+      "id": "rev-1",
+      "sequence": 1,
+      "blocks": []
+    },
+    "metadata": {}
+  },
+  "Page": {
+    "items": [],
+    "page": 1,
+    "pageSize": 10,
+    "total": 0
+  },
+  "Error": {
+    "code": "NOT_FOUND",
+    "message": "Recurso no disponible"
+  },
+  "ContactSubmission": {
+    "name": "Persona de prueba",
+    "email": "persona@example.test",
+    "message": "Consulta de prueba",
+    "noticeVersion": "v1"
+  },
+  "ContactReceipt": {
+    "id": "contacto-1"
+  },
+  "PreviewGrant": {
+    "token": "concesion-de-prueba",
+    "revisionId": "rev-1",
+    "expiresAt": "2026-12-11T18:00:00Z"
+  },
+  "PublicationEvent": {
+    "id": "evento-1",
+    "revisions": 1,
+    "routes": [
+      "/prueba"
+    ]
+  },
+  "PublicSettings": {
+    "revision": 1,
+    "navigation": [
+      {
+        "label": "Recursos",
+        "href": "/recursos"
+      }
+    ],
+    "legalLinks": [
+      {
+        "label": "Privacidad",
+        "href": "/privacidad"
+      }
+    ],
+    "contactForm": {
+      "path": "/privacidad",
+      "noticeVersion": "aviso-qa"
+    },
+    "brand": {
+      "preset": "marino",
+      "colors": {
+        "background": "#FFFFFF",
+        "foreground": "#152943",
+        "action": "#17395C",
+        "onAction": "#FFFFFF"
+      },
+      "logo": null
+    }
+  },
+  "PublicTaxonomy": {
+    "items": [
+      {
+        "id": "4e99d337-4232-4f46-9a7a-266a986bdd67",
+        "kind": "CATEGORY",
+        "name": "Prueba",
+        "slug": "prueba"
+      }
+    ]
+  }
+}

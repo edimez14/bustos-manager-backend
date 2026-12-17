@@ -1,0 +1,1488 @@
+{
+  "schemaVersion": 1,
+  "documentLimit": 60,
+  "blockIdPattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+  "anchorPattern": "^[a-z][a-z0-9-]{0,79}$",
+  "definitions": {
+    "hero": {
+      "label": "Encabezado principal",
+      "variants": [
+        "split",
+        "centered",
+        "compact"
+      ],
+      "position": "first",
+      "maxCount": 1,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "eyebrow": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 70
+          },
+          "intro": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "imageId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+          },
+          "links": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "href": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          },
+          "carouselEnabled": { "type": "boolean" },
+          "carouselStyle": { "type": "string", "enum": ["ticker", "ticker-pill", "cards", "images", "split", "marquee", "coverflow"] },
+          "carouselAutoplay": { "type": "boolean" },
+          "carouselDraggable": { "type": "boolean" },
+          "carouselPauseOnHover": { "type": "boolean" },
+          "carouselLoop": { "type": "boolean" },
+          "carouselShowArrows": { "type": "boolean" },
+          "carouselShowDots": { "type": "boolean" },
+          "carouselShowPause": { "type": "boolean" },
+          "carouselTransition": { "type": "string", "enum": ["vertical", "slide", "fade", "scale"] },
+          "carouselSlidesPerView": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "carouselSpeedMs": { "type": "integer", "minimum": 1000, "maximum": 20000 },
+          "carouselColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "carouselBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "carouselFontSize": { "type": "integer", "minimum": 12, "maximum": 56 },
+          "carouselFontFamily": {
+            "type": "string",
+            "enum": ["montserrat", "playfair", "editorial-serif", "classic-serif", "modern-sans", "geometric-sans", "humanist-sans", "condensed", "system", "mono"]
+          },
+          "carouselItems": {
+            "type": "array",
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": { "type": "string", "minLength": 1, "maxLength": 160 },
+                "href": { "type": "string", "maxLength": 1800, "format": "editorial-link" },
+                "subtitle": { "type": "string", "maxLength": 160 },
+                "text": { "type": "string", "maxLength": 500 },
+                "badge": { "type": "string", "maxLength": 60 },
+                "imageId": { "type": "string", "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$" },
+                "icon": { "type": "string", "maxLength": 40 },
+                "buttonLabel": { "type": "string", "maxLength": 80 }
+              },
+              "required": ["label"]
+            }
+          },
+          "principles": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+                "icon": { "type": "string", "minLength": 1, "maxLength": 40 }
+              },
+              "required": ["label"]
+            }
+          },
+          "photoCaption": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "eyebrow": { "type": "string", "maxLength": 120 },
+              "title": { "type": "string", "maxLength": 120 },
+              "subtitle": { "type": "string", "maxLength": 120 }
+            }
+          },
+          "imageFit": { "type": "string", "enum": ["cover", "contain"] },
+          "imageLayout": { "type": "string", "enum": ["right", "left", "bottom", "top", "background"] },
+          "imagePosition": { "type": "string", "maxLength": 40 },
+          "imageWidthPct": { "type": "integer", "minimum": 20, "maximum": 100 },
+          "imageHeightPx": { "type": "integer", "minimum": 180, "maximum": 900 }
+        },
+        "required": [
+          "heading"
+        ]
+      }
+    },
+    "rich-text": {
+      "label": "Texto",
+      "variants": [
+        "prose",
+        "highlight"
+      ],
+      "position": "body",
+      "maxCount": 12,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30000
+          },
+          "document": { "type": "object" },
+          "links": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "href": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          }
+        },
+        "anyOf": [
+          { "required": ["content"] },
+          { "required": ["document"] }
+        ]
+      }
+    },
+    "image": {
+      "label": "Imagen",
+      "variants": [
+        "inline",
+        "wide"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "imageId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+          },
+          "caption": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": []
+      }
+    },
+    "cta": {
+      "label": "Llamado a la acción",
+      "variants": [
+        "banner",
+        "panel"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "intro": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "link": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "href": {
+                "type": "string",
+                "maxLength": 1800,
+                "format": "editorial-link"
+              }
+            },
+            "required": [
+              "label",
+              "href"
+            ]
+          }
+        },
+        "required": [
+          "heading",
+          "link"
+        ]
+      }
+    },
+    "brand-grid": {
+      "label": "Marcas y menciones",
+      "variants": [
+        "logos",
+        "press",
+        "memberships"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 140
+                },
+                "imageId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+                },
+                "url": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "heading",
+          "items"
+        ]
+      }
+    },
+    "areas": {
+      "label": "Áreas de práctica",
+      "variants": [
+        "grid",
+        "related"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "ids": {
+            "type": "array",
+            "maxItems": 30,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+            }
+          },
+          "intro": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "heading"
+        ]
+      }
+    },
+    "team": {
+      "label": "Equipo",
+      "variants": [
+        "cards",
+        "related",
+        "author"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "ids": {
+            "type": "array",
+            "maxItems": 30,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+            }
+          }
+        },
+        "required": [
+          "heading"
+        ]
+      }
+    },
+    "features": {
+      "label": "Propuesta y enfoque",
+      "variants": [
+        "columns",
+        "map"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 800
+                }
+              },
+              "required": [
+                "title",
+                "text"
+              ]
+            }
+          },
+          "imageId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "required": [
+          "heading",
+          "items"
+        ]
+      }
+    },
+    "steps": {
+      "label": "Pasos",
+      "variants": [
+        "numbered",
+        "timeline"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 800
+                }
+              },
+              "required": [
+                "title",
+                "text"
+              ]
+            }
+          }
+        },
+        "required": [
+          "heading",
+          "items"
+        ]
+      }
+    },
+    "testimonials": {
+      "label": "Testimonios",
+      "variants": [
+        "quotes",
+        "cards"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1200
+                },
+                "author": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 140
+                },
+                "role": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "imageId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+                },
+                "rating": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                }
+              },
+              "required": [
+                "quote",
+                "author"
+              ]
+            }
+          }
+        },
+        "required": [
+          "heading",
+          "items"
+        ]
+      }
+    },
+    "videos": {
+      "label": "Videos y entrevistas",
+      "variants": [
+        "grid",
+        "featured"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 140
+                },
+                "href": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                },
+                "posterId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          }
+        },
+        "required": [
+          "heading",
+          "items"
+        ]
+      }
+    },
+    "articles": {
+      "label": "Recursos y publicaciones",
+      "variants": [
+        "featured",
+        "archive",
+        "related"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "ids": {
+            "type": "array",
+            "maxItems": 30,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+            }
+          },
+          "taxonomyId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "required": [
+          "heading"
+        ]
+      }
+    },
+    "faq": {
+      "label": "Preguntas frecuentes",
+      "variants": [
+        "accordion",
+        "list"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "ids": {
+            "type": "array",
+            "maxItems": 30,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+            }
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 280
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2800
+                }
+              },
+              "required": [
+                "question",
+                "answer"
+              ]
+            }
+          }
+        },
+        "required": [
+          "heading"
+        ]
+      }
+    },
+    "contact": {
+      "label": "Contacto",
+      "variants": [
+        "panel",
+        "channels",
+        "site"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "intro": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 800
+          },
+          "links": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "href": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          }
+        },
+        "required": [
+          "heading"
+        ]
+      }
+    },
+    "contact-form": {
+      "label": "Formulario de contacto",
+      "variants": [
+        "inline",
+        "standalone"
+      ],
+      "position": "body",
+      "maxCount": 1,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "notice": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1200
+          },
+          "submitLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "successHeading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "eyebrow": { "type": "string", "maxLength": 100 },
+          "intro": { "type": "string", "maxLength": 600 },
+          "footnote": { "type": "string", "maxLength": 400 },
+          "privacyText": { "type": "string", "maxLength": 500 },
+          "errorMessage": { "type": "string", "maxLength": 300 },
+          "successMessage": { "type": "string", "maxLength": 500 },
+          "buttonBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "buttonText": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "fields": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "minLength": 1, "maxLength": 60 },
+                "name": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,40}$" },
+                "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "type": { "type": "string", "enum": ["text", "email", "tel", "select", "textarea", "checkbox", "date"] },
+                "placeholder": { "type": "string", "maxLength": 160 },
+                "required": { "type": "boolean" },
+                "width": { "type": "string", "enum": ["full", "half"] },
+                "options": {
+                  "type": "array",
+                  "maxItems": 30,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+                }
+              },
+              "required": ["id", "name", "label", "type"]
+            }
+          },
+          "delivery": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "saveToCms": { "type": "boolean" },
+              "recipientEmail": { "type": "string", "maxLength": 254 },
+              "emailSubject": { "type": "string", "maxLength": 160 },
+              "whatsappEnabled": { "type": "boolean" },
+              "whatsappNumber": { "type": "string", "maxLength": 30 },
+              "whatsappIntro": { "type": "string", "maxLength": 200 },
+              "webhookEnabled": { "type": "boolean" },
+              "webhookUrl": { "type": "string", "maxLength": 500 }
+            }
+          }
+        },
+        "required": [
+          "heading"
+        ]
+      }
+    },
+    "offices": {
+      "label": "Ubicaciones",
+      "variants": [
+        "list",
+        "with-map"
+      ],
+      "position": "body",
+      "maxCount": 8,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 150
+                },
+                "address": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "mapUrl": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                }
+              },
+              "required": [
+                "name",
+                "address"
+              ]
+            }
+          },
+          "imageId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "required": [
+          "heading",
+          "items"
+        ]
+      }
+    },
+    "legal": {
+      "label": "Contenido legal",
+      "variants": [
+        "policy"
+      ],
+      "position": "body",
+      "maxCount": 1,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30000
+          }
+        },
+        "required": [
+          "heading",
+          "content"
+        ]
+      }
+    },
+    "carousel": {
+      "label": "Carrusel",
+      "variants": [
+        "cards",
+        "images",
+        "text-ticker",
+        "split",
+        "testimonials",
+        "marquee",
+        "coverflow",
+        "mixed"
+      ],
+      "position": "body",
+      "maxCount": 16,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": { "type": "string", "maxLength": 180 },
+          "eyebrow": { "type": "string", "maxLength": 100 },
+          "intro": { "type": "string", "maxLength": 600 },
+          "slidesPerView": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "mobileSlidesPerView": { "type": "integer", "minimum": 1, "maximum": 2 },
+          "transition": { "type": "string", "enum": ["slide", "fade", "scale", "vertical", "marquee"] },
+          "autoplay": { "type": "boolean" },
+          "draggable": { "type": "boolean" },
+          "pauseOnHover": { "type": "boolean" },
+          "loop": { "type": "boolean" },
+          "showPause": { "type": "boolean" },
+          "direction": { "type": "string", "enum": ["ltr", "rtl"] },
+          "intervalMs": { "type": "integer", "minimum": 1000, "maximum": 20000 },
+          "showArrows": { "type": "boolean" },
+          "arrowsPosition": { "type": "string", "enum": ["sides", "top-right", "bottom"] },
+          "showDots": { "type": "boolean" },
+          "dotsStyle": { "type": "string", "enum": ["dots", "bars", "numbers", "progress"] },
+          "imageLayout": { "type": "string", "enum": ["top", "left", "right", "background"] },
+          "contentAlign": { "type": "string", "enum": ["left", "center", "right"] },
+          "heightPx": { "type": "integer", "minimum": 100, "maximum": 860 },
+          "gapPx": { "type": "integer", "minimum": 0, "maximum": 48 },
+          "borderRadius": { "type": "integer", "minimum": 0, "maximum": 40 },
+          "shadow": { "type": "string", "enum": ["none", "soft", "strong"] },
+          "overlayOpacity": { "type": "integer", "minimum": 0, "maximum": 90 },
+          "titleSizePx": { "type": "integer", "minimum": 14, "maximum": 72 },
+          "textSizePx": { "type": "integer", "minimum": 12, "maximum": 32 },
+          "fontFamily": {
+            "type": "string",
+            "enum": ["montserrat", "playfair", "editorial-serif", "classic-serif", "modern-sans", "geometric-sans", "humanist-sans", "condensed", "system", "mono"]
+          },
+          "arrowBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "arrowColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "dotColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "dotActiveColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "slides": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": { "type": "string", "maxLength": 180 },
+                "subtitle": { "type": "string", "maxLength": 180 },
+                "text": { "type": "string", "maxLength": 1500 },
+                "badge": { "type": "string", "maxLength": 80 },
+                "icon": { "type": "string", "maxLength": 40 },
+                "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+                "imageId": { "type": "string", "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$" },
+                "imageFit": { "type": "string", "enum": ["cover", "contain"] },
+                "imagePosition": { "type": "string", "maxLength": 30 },
+                "buttonLabel": { "type": "string", "maxLength": 120 },
+                "buttonHref": { "type": "string", "maxLength": 1800, "format": "editorial-link" },
+                "openInNewTab": { "type": "boolean" },
+                "buttonVariant": { "type": "string", "enum": ["solid", "outline", "ghost"] },
+                "buttonBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "buttonColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "cardBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "cardText": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "borderColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "accentColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "overlayColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+              }
+            }
+          }
+        },
+        "required": ["slides"]
+      }
+    },
+    "cards-grid": {
+      "label": "Tarjetas (Cards)",
+      "variants": [
+        "grid",
+        "horizontal",
+        "featured",
+        "minimal",
+        "glass"
+      ],
+      "position": "body",
+      "maxCount": 16,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": { "type": "string", "maxLength": 180 },
+          "eyebrow": { "type": "string", "maxLength": 100 },
+          "intro": { "type": "string", "maxLength": 600 },
+          "columns": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "shadow": { "type": "string", "enum": ["none", "soft", "strong"] },
+          "contentAlign": { "type": "string", "enum": ["left", "center", "right"] },
+          "imageLayout": { "type": "string", "enum": ["top", "left", "right", "background"] },
+          "cardBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "cardText": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "cardBorder": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "cardRadius": { "type": "integer", "minimum": 0, "maximum": 32 },
+          "gapPx": { "type": "integer", "minimum": 8, "maximum": 48 },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+                "subtitle": { "type": "string", "maxLength": 160 },
+                "badge": { "type": "string", "maxLength": 80 },
+                "text": { "type": "string", "maxLength": 1200 },
+                "icon": { "type": "string", "maxLength": 40 },
+                "imageId": { "type": "string", "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$" },
+                "imageHeightPx": { "type": "integer", "minimum": 100, "maximum": 520 },
+                "imageFit": { "type": "string", "enum": ["cover", "contain"] },
+                "buttonLabel": { "type": "string", "maxLength": 120 },
+                "buttonHref": { "type": "string", "maxLength": 1800, "format": "editorial-link" },
+                "openInNewTab": { "type": "boolean" },
+                "buttonBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "buttonColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "cardBg": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "cardText": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "borderColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+              },
+              "required": ["title"]
+            }
+          }
+        },
+        "required": ["items"]
+      }
+    },
+    "canvas": {
+      "label": "Lienzo libre (Canva)",
+      "variants": [
+        "free",
+        "centered",
+        "split"
+      ],
+      "position": "body",
+      "maxCount": 16,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heading": { "type": "string", "maxLength": 180 },
+          "eyebrow": { "type": "string", "maxLength": 100 },
+          "intro": { "type": "string", "maxLength": 1000 },
+          "minHeightPx": { "type": "integer", "minimum": 160, "maximum": 1200 }
+        }
+      }
+    },
+    "site-settings": {
+      "label": "Ajustes globales",
+      "variants": [
+        "default"
+      ],
+      "position": "first",
+      "maxCount": 1,
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "siteName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "navigation": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "href": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                },
+                "children": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "href": {
+                        "type": "string",
+                        "maxLength": 1800,
+                        "format": "editorial-link"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "href"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          },
+          "contact": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "href": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          },
+          "locations": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "address": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 250
+                },
+                "href": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                }
+              },
+              "required": [
+                "label",
+                "address"
+              ]
+            }
+          },
+          "social": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "href": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "marino",
+              "grafito"
+            ]
+          },
+          "logoId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+          },
+          "legalLinks": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "href": {
+                  "type": "string",
+                  "maxLength": 1800,
+                  "format": "editorial-link"
+                }
+              },
+              "required": [
+                "label",
+                "href"
+              ]
+            }
+          },
+          "headerConfig": { "type": "object" },
+          "articleTemplate": { "type": "object" },
+          "footerConfig": { "type": "object" },
+          "announcements": {
+            "type": "array",
+            "maxItems": 20,
+            "items": { "type": "object" }
+          },
+          "contactFormDefaults": { "type": "object" }
+        },
+        "required": [
+          "siteName"
+        ]
+      }
+    }
+  },
+  "contentKinds": {
+    "PAGE": {
+      "allowed": [
+        "hero",
+        "rich-text",
+        "image",
+        "cta",
+        "carousel",
+        "cards-grid",
+        "canvas",
+        "features",
+        "contact",
+        "contact-form",
+        "brand-grid",
+        "areas",
+        "team",
+        "steps",
+        "testimonials",
+        "videos",
+        "articles",
+        "faq",
+        "offices",
+        "legal"
+      ],
+      "requiredFirst": "hero"
+    },
+    "ARTICLE": {
+      "allowed": [
+        "hero",
+        "rich-text",
+        "image",
+        "cta",
+        "carousel",
+        "cards-grid",
+        "canvas",
+        "features",
+        "steps",
+        "testimonials",
+        "faq",
+        "team",
+        "articles",
+        "videos",
+        "contact-form",
+        "legal"
+      ],
+      "requiredFirst": "hero"
+    },
+    "PRACTICE_AREA": {
+      "allowed": [
+        "hero",
+        "rich-text",
+        "image",
+        "cta",
+        "carousel",
+        "cards-grid",
+        "canvas",
+        "features",
+        "contact",
+        "contact-form",
+        "areas",
+        "faq",
+        "steps",
+        "articles"
+      ],
+      "requiredFirst": "hero"
+    },
+    "PROFILE": {
+      "allowed": [
+        "hero",
+        "rich-text",
+        "image",
+        "cta",
+        "carousel",
+        "cards-grid",
+        "canvas",
+        "features",
+        "contact",
+        "contact-form",
+        "team",
+        "articles",
+        "brand-grid"
+      ],
+      "requiredFirst": "hero"
+    },
+    "FAQ": {
+      "allowed": [
+        "hero",
+        "rich-text",
+        "image",
+        "cta",
+        "carousel",
+        "cards-grid",
+        "canvas",
+        "faq",
+        "contact",
+        "contact-form"
+      ],
+      "requiredFirst": "hero"
+    },
+    "SITE_SETTINGS": {
+      "allowed": [
+        "site-settings"
+      ],
+      "requiredFirst": "site-settings"
+    }
+  },
+  "knownAnchors": {
+    "hero-title": "hero",
+    "client-logos-title": "brand-grid",
+    "servicios": "areas",
+    "por-que-bustos": "features",
+    "proceso": "steps",
+    "equipo": "team",
+    "testimonios": "testimonials",
+    "videos": "videos",
+    "press-title": "brand-grid",
+    "consulta": "contact-form",
+    "firm-approach-title": "features",
+    "firm-memberships-title": "brand-grid",
+    "practice-contact-title": "cta",
+    "practice-related-title": "areas",
+    "autoria-feature-title": "videos",
+    "archive-title": "articles",
+    "autoria-services-title": "cta",
+    "autoria-contact-title": "cta",
+    "autoria-related-title": "articles",
+    "autoria-profile-title": "team",
+    "faq-resources-title": "articles",
+    "faq-title": "faq",
+    "faq-other-title": "faq",
+    "faq-contact-title": "cta"
+  },
+  "routeCoverage": {
+    "/": [
+      "hero",
+      "brand-grid",
+      "areas",
+      "features",
+      "steps",
+      "team",
+      "testimonials",
+      "videos",
+      "articles",
+      "faq",
+      "contact",
+      "contact-form"
+    ],
+    "/firma": [
+      "hero",
+      "features",
+      "brand-grid",
+      "team",
+      "cta"
+    ],
+    "/areas-de-practica": [
+      "hero",
+      "areas",
+      "contact",
+      "contact-form"
+    ],
+    "/areas-de-practica/marcas": [
+      "hero",
+      "rich-text",
+      "cta",
+      "areas",
+      "contact",
+      "contact-form"
+    ],
+    "/recursos": [
+      "hero",
+      "videos",
+      "articles",
+      "cta",
+      "contact"
+    ],
+    "/recursos/registrar-marca-colombia": [
+      "hero",
+      "rich-text",
+      "cta",
+      "articles",
+      "team"
+    ],
+    "/preguntas-frecuentes": [
+      "hero",
+      "articles",
+      "faq",
+      "cta",
+      "contact",
+      "contact-form"
+    ],
+    "/contacto": [
+      "hero",
+      "contact",
+      "offices",
+      "contact-form"
+    ],
+    "/privacidad": [
+      "hero",
+      "legal"
+    ],
+    "/en": [
+      "hero",
+      "brand-grid",
+      "areas",
+      "features",
+      "steps",
+      "team",
+      "testimonials",
+      "videos",
+      "articles",
+      "faq",
+      "contact",
+      "contact-form"
+    ],
+    "global": [
+      "site-settings"
+    ]
+  }
+}

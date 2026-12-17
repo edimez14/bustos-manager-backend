@@ -1,0 +1,477 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("BUSTOS_DATABASE_URL")
+}
+
+model User {
+  id                     String          @id @default(uuid()) @db.Uuid
+  email                  String          @unique
+  displayName            String
+  passwordHash           String
+  roleId                 String          @db.Uuid
+  disabledAt             DateTime?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  role                   Role            @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  sessions               Session[]
+  resetTokens            PasswordReset[]
+  submissionStatusEvents StatusEvent[]
+
+  @@index([roleId])
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String           @unique
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  key   String           @id
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId        String     @db.Uuid
+  permissionKey String
+  role          Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleId, permissionKey])
+  @@index([permissionKey])
+}
+
+model Session {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique
+  userId    String    @db.Uuid
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model PasswordReset {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique
+  userId    String    @db.Uuid
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+  @@index([expiresAt])
+}
+
+enum ContentKind {
+  PAGE
+  ARTICLE
+  SITE_SETTINGS
+  PRACTICE_AREA
+  PROFILE
+  FAQ
+}
+
+model Content {
+  id                  String           @id @default(uuid()) @db.Uuid
+  locale              String
+  kind                ContentKind
+  publishedRevisionId String?          @db.Uuid
+  publishedAt         DateTime?
+  archivedAt          DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  draft               Draft?
+  revisions           Revision[]       @relation("ContentRevisions")
+  publishedRevision   Revision?        @relation("PublishedRevision", fields: [id, publishedRevisionId], references: [contentId, id], onDelete: NoAction, onUpdate: NoAction)
+  routes              Route[]
+  authorships         RevisionAuthor[]
+  authoredDrafts      Draft[] @relation("DraftAuthor")
+  importedFrom        ContentImport?
+
+  @@unique([id, publishedRevisionId])
+  @@index([kind, locale, archivedAt])
+}
+
+model ContentImport {
+  source      String
+  originId    String
+  contentId   String   @unique @db.Uuid
+  fingerprint String
+  manifest    Json
+  importedAt  DateTime @default(now())
+  content     Content  @relation(fields: [contentId], references: [id], onDelete: Restrict)
+
+  @@id([source, originId])
+}
+
+model Revision {
+  original OriginalRevision?
+  id            String             @id @default(uuid()) @db.Uuid
+  contentId     String             @db.Uuid
+  sequence      Int
+  schemaVersion Int                @default(1)
+  title         String
+  blocks        Json
+  metadata      Json               @default("{}")
+  createdById   String?            @db.Uuid
+  createdAt     DateTime           @default(now())
+  content       Content            @relation("ContentRevisions", fields: [contentId], references: [id], onDelete: Cascade)
+  publication   Content?           @relation("PublishedRevision")
+  taxonomies    RevisionTaxonomy[]
+  authors       RevisionAuthor[]
+  basedDrafts   Draft[]            @relation("DraftBase")
+
+  mediaUses MediaUse[]
+
+  publicationJobs PublicationJob[]
+
+  @@unique([contentId, id])
+  @@unique([contentId, sequence])
+}
+
+model Draft {
+  contentId      String    @id @db.Uuid
+  baseRevisionId String?   @db.Uuid
+  lockVersion    Int       @default(1)
+  schemaVersion  Int       @default(1)
+  title          String
+  blocks         Json
+  metadata       Json      @default("{}")
+  updatedAt      DateTime  @updatedAt
+  content        Content   @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  baseRevision   Revision? @relation("DraftBase", fields: [contentId, baseRevisionId], references: [contentId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  mediaUses MediaUse[]
+
+  taxonomies DraftTaxonomy[]
+  pendingRouteId String? @unique @db.Uuid
+  pendingRoute   Route? @relation("PendingDraftRoute", fields: [pendingRouteId], references: [id], onDelete: Restrict)
+
+  authorId   String? @db.Uuid
+  author     Content? @relation("DraftAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([authorId])
+
+  @@index([contentId, baseRevisionId])
+}
+
+model Route {
+  id              String     @id @default(uuid()) @db.Uuid
+  locale          String
+  path            String
+  contentId       String?    @db.Uuid
+  content         Content?   @relation(fields: [contentId], references: [id], onDelete: Restrict)
+  createdAt       DateTime   @default(now())
+  pendingDraft    Draft?    @relation("PendingDraftRoute")
+  redirectSource  Redirect?  @relation("RedirectSource")
+  redirectTargets Redirect[] @relation("RedirectTarget")
+
+  @@unique([locale, path])
+  @@index([contentId])
+}
+
+enum TaxonomyKind {
+  CATEGORY
+  TAG
+}
+
+model Taxonomy {
+  id        String             @id @default(uuid()) @db.Uuid
+  kind      TaxonomyKind
+  locale    String
+  slug      String
+  name      String
+  revisions RevisionTaxonomy[]
+  drafts    DraftTaxonomy[]
+
+  @@unique([kind, locale, slug])
+}
+
+model DraftTaxonomy {
+  draftId    String   @db.Uuid
+  taxonomyId String   @db.Uuid
+  draft      Draft    @relation(fields: [draftId], references: [contentId], onDelete: Cascade)
+  taxonomy   Taxonomy @relation(fields: [taxonomyId], references: [id], onDelete: Restrict)
+
+  @@id([draftId, taxonomyId])
+  @@index([taxonomyId])
+}
+
+model RevisionTaxonomy {
+  revisionId String   @db.Uuid
+  taxonomyId String   @db.Uuid
+  snapshot   Json
+  revision   Revision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  taxonomy   Taxonomy @relation(fields: [taxonomyId], references: [id], onDelete: Restrict)
+
+  @@id([revisionId, taxonomyId])
+  @@index([taxonomyId])
+}
+
+model RevisionAuthor {
+  revisionId String   @db.Uuid
+  authorId   String   @db.Uuid
+  snapshot   Json
+  revision   Revision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  author     Content  @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@id([revisionId, authorId])
+  @@index([authorId])
+}
+
+enum MediaStatus {
+  UPLOADING
+  READY
+  ARCHIVED
+  PURGING
+  FAILED
+}
+
+model Media {
+  id         String         @id @default(uuid()) @db.Uuid
+  status     MediaStatus    @default(UPLOADING)
+  name       String
+  mime       String
+  sizeBytes  Int
+  sha256     String
+  storageKey String         @unique
+  alt        String?
+  width      Int?
+  height     Int?
+  createdAt  DateTime       @default(now())
+  archivedAt DateTime?
+  variants   MediaVariant[]
+  uses       MediaUse[]
+  purge      MediaPurge?
+
+  @@index([status, createdAt])
+  @@index([sha256])
+}
+
+model MediaVariant {
+  id         String @id @default(uuid()) @db.Uuid
+  mediaId    String @db.Uuid
+  name       String
+  storageKey String @unique
+  width      Int
+  height     Int
+  sizeBytes  Int
+  media      Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@unique([mediaId, name])
+}
+
+model MediaUse {
+  id          String    @id @default(uuid()) @db.Uuid
+  mediaId     String    @db.Uuid
+  revisionId  String?   @db.Uuid
+  draftId     String?   @db.Uuid
+  presetId    String?   @db.Uuid
+  previewId   String?   @db.Uuid
+  location    String
+  altOverride String?
+  exposed     Boolean   @default(false)
+  decorative  Boolean   @default(false)
+  media       Media     @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  revision    Revision? @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  draft       Draft?    @relation(fields: [draftId], references: [contentId], onDelete: Cascade)
+
+  preset EditorialPreset? @relation(fields: [presetId], references: [id], onDelete: Cascade)
+
+  preview PreviewSnapshot? @relation(fields: [previewId], references: [id], onDelete: Cascade)
+
+  @@unique([previewId, location])
+  @@unique([presetId, location])
+  @@unique([revisionId, location])
+  @@unique([draftId, location])
+  @@index([mediaId])
+}
+
+enum SubmissionStatus {
+  NEW
+  IN_PROGRESS
+  CLOSED
+}
+
+model Submission {
+  id             String           @id @default(uuid()) @db.Uuid
+  idempotencyKey String           @unique
+  fingerprint    String
+  noticeVersion  String
+  retentionHold  Boolean          @default(false)
+  name           String
+  email          String
+  phone          String?
+  country        String?
+  topic          String?
+  message        String
+  status         SubmissionStatus @default(NEW)
+  createdAt      DateTime         @default(now())
+  events         StatusEvent[]
+
+  @@index([createdAt, id])
+  @@index([retentionHold, createdAt, id])
+  @@index([status, createdAt, id])
+  @@index([topic, createdAt])
+}
+
+model SubmissionQuota {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model StatusEvent {
+  id           BigInt           @id @default(autoincrement())
+  submissionId String           @db.Uuid
+  actorId      String?          @db.Uuid
+  status       SubmissionStatus
+  createdAt    DateTime         @default(now())
+  submission   Submission       @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  actor        User?            @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([submissionId, createdAt, id])
+  @@index([actorId])
+}
+
+enum PublicationStatus {
+  PENDING
+  PUBLISHED
+  CANCELLED
+  FAILED
+}
+
+model PublicationJob {
+  id             String            @id @default(uuid()) @db.Uuid
+  contentId      String            @db.Uuid
+  revisionId     String            @db.Uuid
+  idempotencyKey String            @unique
+  dueAt          DateTime
+  retryAt        DateTime?
+  status         PublicationStatus @default(PENDING)
+  attempts       Int               @default(0)
+  lastError      String?
+  createdAt      DateTime          @default(now())
+  finishedAt     DateTime?
+  revision       Revision          @relation(fields: [contentId, revisionId], references: [contentId, id], onDelete: Restrict)
+
+  @@index([status, dueAt, id])
+  @@index([contentId, revisionId])
+}
+
+model Outbox {
+  id          String    @id @default(uuid()) @db.Uuid
+  eventKey    String    @unique
+  eventType   String
+  payload     Json
+  availableAt DateTime  @default(now())
+  leaseUntil  DateTime?
+  leaseToken  String?   @db.Uuid
+  attempts    Int       @default(0)
+  lastError   String?
+  deliveredAt DateTime?
+  failedAt    DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([deliveredAt, failedAt, availableAt])
+}
+
+model AuditEvent {
+  id          BigInt   @id @default(autoincrement())
+  actorId     String?  @db.Uuid
+  action      String
+  entityType  String
+  entityId    String?
+  correlation String?
+  result      String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt, id])
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId, createdAt])
+}
+
+model Redirect {
+  sourceId  String   @id @db.Uuid
+  targetId  String   @db.Uuid
+  source    Route    @relation("RedirectSource", fields: [sourceId], references: [id], onDelete: Restrict)
+  target    Route    @relation("RedirectTarget", fields: [targetId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+
+  @@index([targetId])
+}
+
+enum LinkCheckStatus {
+  OK
+  BROKEN
+  INDETERMINATE
+}
+
+model LinkCheck {
+  id         BigInt          @id @default(autoincrement())
+  sourcePath String
+  targetUrl  String
+  status     LinkCheckStatus
+  httpStatus Int?
+  checkedAt  DateTime        @default(now())
+
+  @@index([sourcePath, checkedAt])
+  @@index([status, checkedAt])
+}
+
+model MediaPurge {
+  mediaId       String    @id @db.Uuid
+  actorId       String    @db.Uuid
+  nextAttemptAt DateTime  @default(now())
+  leaseUntil    DateTime?
+  leaseToken    String?   @db.Uuid
+  attempts      Int       @default(0)
+  createdAt     DateTime  @default(now())
+  media         Media     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([nextAttemptAt, leaseUntil])
+}
+
+model EditorialPreset {
+  id            String      @id @default(uuid()) @db.Uuid
+  name          String
+  kind          ContentKind
+  version       Int
+  schemaVersion Int
+  blocks        Json
+  createdAt     DateTime    @default(now())
+  mediaUses     MediaUse[]
+
+  @@unique([kind, name, version])
+  @@index([kind, createdAt])
+}
+
+model PreviewSnapshot {
+  id        String     @id @default(uuid()) @db.Uuid
+  origin    String
+  expiresAt DateTime
+  document  Json
+  mediaUses MediaUse[]
+
+  @@index([expiresAt])
+}
+
+// Immutable baseline. Legacy imports may have multiple partial revisions.
+model OriginalRevision {
+  contentId String @id @db.Uuid
+  sequence Int
+  revision Revision @relation(fields: [contentId, sequence], references: [contentId, sequence], onDelete: Cascade)
+  @@unique([contentId, sequence])
+}
