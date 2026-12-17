@@ -48,6 +48,7 @@ export class PreviewService {
       const draft = source === "draft" ? await tx.draft.findFirst({
         where: { contentId: id, content: { archivedAt: null } },
         select: { ...shape, lockVersion: true,
+          pendingRoute: { select: { path: true } },
           author: { select: { id: true, archivedAt: true, publishedRevision: { select: { title: true } } } },
           taxonomies: { select: { taxonomy: { select: { id: true, kind: true, name: true, slug: true } } } },
         },
@@ -77,7 +78,7 @@ export class PreviewService {
       const related = await publishedRelated(tx, data.content.locale, blocks);
       const document = {
         id: data.content.id,
-        path: route?.path ?? "/",
+        path: draft?.pendingRoute?.path ?? route?.path ?? (data.content.locale === "en" ? "/en/vista-previa" : "/vista-previa"),
         locale: data.content.locale,
         revision: { id: snapshotId, sequence: draft?.lockVersion ?? revision?.sequence ?? 1, blocks:data.content.kind==="ARTICLE"?articleBody(blocks):blocks },
         metadata: {
