@@ -1,3 +1,4 @@
+import { AnalyticsService } from "../analytics/analytics.service";
 import { BadRequestException, Controller, Get, Query } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
@@ -5,7 +6,30 @@ import { publicContent, toPublicDocument } from "./published-document";
 
 @Controller("api/v1/public/articles")
 export class PublishedArticlesController {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly analytics: AnalyticsService) {}
+
+  @Get("related")
+  async related(@Query("locale") locale:string, @Query("path") path:string, @Query("category") category:string) {
+    if (!["es","en"].includes(locale) || !path || typeof path!=="string" || typeof category!=="string") throw new BadRequestException();
+    const activity = await this.analytics.articleActivity();
+    const candidates = await this.db.route.findMany({
+      where:{locale,redirectSource:null,path:{not:path},content:{kind:"ARTICLE",locale,archivedAt:null,publishedRevisionId:{not:null}}},
+      select:{path:true,content:{select:{publishedRevision:{select:{blocks:true,taxonomies:{select:{snapshot:true}}}}}}}
+    });
+    const topic=(value:string)=>{
+      const name=value.split(/[·|]/)[0].trim().toLowerCase();
+      return /^(marcas?|trademarks?)\b/.test(name) ? "marcas" : name;
+    };
+    const ranked=candidates.map(row=>{
+      const revision=row.content!.publishedRevision!;
+      const hero=(revision.blocks as unknown as {type:string,data:{eyebrow?:string,articleFields?:{priority?:number}}}[]).find(b=>b.type==="hero")?.data;
+      const categories=revision.taxonomies.map(t=>t.snapshot as {kind:string,name:string}).filter(t=>t.kind==="CATEGORY").map(t=>t.name);
+      const same=category && [...categories,hero?.eyebrow||""].some(c=>topic(c)===topic(category));
+      const score=(same?30:0)+4*(hero?.articleFields?.priority??0)+Math.min(15,Math.log2(1+(activity.get(row.path)??0)));
+      return {path:row.path,score};
+    }).sort((a,b)=>b.score-a.score||a.path.localeCompare(b.path)).slice(0,3);
+    return {paths:ranked.map(r=>r.path)};
+  }
 
   // código nuevo edizon
   @Get()

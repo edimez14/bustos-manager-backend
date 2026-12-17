@@ -120,6 +120,7 @@ export class DraftEditorController {
       notes?: unknown;
       lockVersion?: unknown;
       baseRevisionId?: unknown;
+      articleFields?: unknown;
       heroImageChoices?: unknown;
       bodyImageChoices?: unknown;
     } | undefined,
@@ -143,6 +144,7 @@ export class DraftEditorController {
         imagePosition: body.imagePosition,
         document: body.document,
         notes: body.notes,
+        articleFields: body.articleFields,
         heroImageChoices: body.heroImageChoices,
         bodyImageChoices: body.bodyImageChoices,
       },

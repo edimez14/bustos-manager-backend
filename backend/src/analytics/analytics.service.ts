@@ -117,6 +117,16 @@ export class AnalyticsService {
   // Para qué: reutilizar la lectura segura del NDJSON aunque el archivo todavía no exista.
   // Pasos: lee el archivo completo, ignora líneas malformadas y filtra por fecha mínima.
   // Cómo cambiarla: reemplaza por consulta SQL si en el futuro se migra a una tabla dedicada.
+  async articleActivity() {
+    const scores = new Map<string,number>();
+    for (const e of await this.readEvents(new Date(Date.now()-90*86400000))) {
+      if (e.demo || !e.path) continue;
+      const path = e.path.split(/[?#]/)[0].replace(/\/$/,"");
+      scores.set(path,(scores.get(path) ?? 0)+(e.type==="click"?4:e.type==="engagement"?2:1));
+    }
+    return scores;
+  }
+
   private async readEvents(since: Date): Promise<AnalyticsEvent[]> {
     let content = "";
     try {

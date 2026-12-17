@@ -1,3 +1,4 @@
+import {articleBody} from "../posts/article-body";
 import { syncDraft, editingTimeout } from "./bilingual";
 import { randomUUID } from "node:crypto";
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
@@ -242,6 +243,7 @@ export class DraftEditorService {
     const notes = typeof meta.notes === "string" ? meta.notes : "";
     return {
       ...draft,
+      blocks:draft.content.kind==="ARTICLE"?articleBody(validateEditorialBlocks("ARTICLE",draft.blocks)):draft.blocks,
       notes,
       schema: Object.fromEntries(allowed.map((type) => [type, blockRegistry.definitions[type]])),
     };
@@ -316,6 +318,7 @@ export class DraftEditorService {
       imagePosition?: unknown;
       document: unknown;
       notes?: unknown;
+      articleFields?: unknown;
       heroImageChoices?: unknown;
       bodyImageChoices?: unknown;
     },
@@ -393,6 +396,7 @@ export class DraftEditorService {
         }
         nextHeroData.imagePosition = payload.imagePosition;
       }
+      if (payload.articleFields !== undefined) nextHeroData.articleFields = payload.articleFields;
       const nextHero: EditorialBlock = { ...currentHero, data: nextHeroData };
 
       const richTextBlocks = current.filter((block) => block.type === "rich-text");

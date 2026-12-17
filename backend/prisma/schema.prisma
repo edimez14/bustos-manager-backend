@@ -472,6 +472,6 @@ model PreviewSnapshot {
 model OriginalRevision {
   contentId String @id @db.Uuid
   sequence Int
-  revision Revision @relation(fields: [contentId, sequence], references: [contentId, sequence], onDelete: Cascade)
+  revision Revision @relation(fields: [contentId, sequence], references: [contentId, sequence], onDelete: Restrict, onUpdate: Restrict)
   @@unique([contentId, sequence])
 }

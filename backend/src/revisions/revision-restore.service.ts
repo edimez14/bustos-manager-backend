@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import { otherPath, syncDraft, editingTimeout } from "../content/bilingual";
+import { jsonObject } from "../seo/seo-metadata";
 import { ForbiddenException, BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { recordActivity } from "../audit/audit.service";
@@ -11,6 +15,41 @@ export class RevisionRestoreService {
 
   async restore(contentId: string, revisionId: string, lockVersion: number, actorId: string, manageSettings=false) {
     return this.db.$transaction(async (tx) => {
+      const previous=await tx.draft.findUnique({where:{contentId}});
+      const result=await this.copy(tx,contentId,revisionId,lockVersion,actorId,manageSettings);
+      if(process.env.BUSTOS_BILINGUAL!=="1") return result;
+      const original=await tx.originalRevision.findUnique({where:{contentId}});
+      if(original?.sequence!==result.sequence){
+        await syncDraft(tx,previous,contentId,actorId);
+        return result;
+      }
+      const current=await tx.content.findUniqueOrThrow({where:{id:contentId}});
+      if(!["PAGE","ARTICLE","SITE_SETTINGS"].includes(current.kind))return result;
+      const route=await tx.route.findFirst({where:{contentId,redirectSource:null}});
+      if(!route && current.kind!=="SITE_SETTINGS")return result;
+      const peer=await tx.draft.findFirst({where:{content:{kind:current.kind,archivedAt:null,locale:current.locale==="es"?"en":"es",
+        ...(route?{routes:{some:{path:otherPath(route.path,current.locale),redirectSource:null}}}:{})}},include:{content:{include:{publishedRevision:true}}}});
+      if(!peer)return result;
+      const pin=await tx.originalRevision.findUnique({where:{contentId:peer.contentId},include:{revision:{select:{id:true}}}});
+      if(!pin)return result;
+      const link=jsonObject(jsonObject(peer.metadata).localePeer);
+      const published=peer.content.publishedRevision;
+      if(!(link.id===contentId && link.version===peer.lockVersion) &&
+        (!published || !isDeepStrictEqual(peer.blocks,published.blocks) || peer.title!==published.title || !isDeepStrictEqual(jsonObject(peer.metadata),jsonObject(published.metadata))))
+        throw new ConflictException("Hay cambios independientes en el otro idioma. Revisa ese borrador antes de restaurar ambos originales.");
+      const paired=await this.copy(tx,peer.contentId,pin.revision.id,peer.lockVersion,actorId,manageSettings);
+      const generation=randomUUID();
+      for(const [current,other] of [[result,paired],[paired,result]]){
+        const row=await tx.draft.findUniqueOrThrow({where:{contentId:current.contentId}});
+        await tx.draft.update({where:{contentId:current.contentId},data:{metadata:{
+          ...jsonObject(row.metadata),localePeer:{id:other.contentId,version:current.lockVersion,generation,restored:true}
+        } as Prisma.InputJsonObject}});
+      }
+      return {...result,paired:true};
+    },editingTimeout);
+  }
+
+  private async copy(tx:Prisma.TransactionClient,contentId:string,revisionId:string,lockVersion:number,actorId:string,manageSettings:boolean){
       await tx.$queryRaw`SELECT id FROM "Content" WHERE id = ${contentId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT "contentId" FROM "Draft" WHERE "contentId" = ${contentId}::uuid FOR NO KEY UPDATE`;
       const draft = await tx.draft.findFirst({
@@ -72,6 +111,5 @@ export class RevisionRestoreService {
       });
       await recordActivity(tx, { actorId, action: "content.restore-draft", entityType: "Revision", entityId: revisionId, result: "success" });
       return { contentId, sequence: revision.sequence, lockVersion: updated.lockVersion };
-    });
   }
 }

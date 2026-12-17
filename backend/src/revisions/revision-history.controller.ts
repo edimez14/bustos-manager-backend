@@ -36,7 +36,9 @@ export class RevisionHistoryController {
       const content = await tx.content.findUnique({ where: { id: contentId }, select: { publishedRevisionId:true, locale:true,kind:true,routes:{where:{redirectSource:null},take:1,select:{path:true}} } });
       if (!content) throw new NotFoundException("No se encontró el contenido");
       const path=content.routes[0]?.path;
-      const peer=path ? await tx.content.findFirst({where:{kind:content.kind,archivedAt:null,locale:content.locale==="en"?"es":"en",routes:{some:{path:otherPath(path,content.locale),redirectSource:null}}},select:{id:true}}):null;
+      const draftLink=await tx.draft.findUnique({where:{contentId},select:{metadata:true}});
+      const linked=(draftLink?.metadata as {localePeer?:{id?:string}}|null)?.localePeer?.id;
+      const peer=linked ? await tx.content.findFirst({where:{id:linked,kind:content.kind,locale:content.locale==="en"?"es":"en",archivedAt:null},select:{id:true}}) : path ? await tx.content.findFirst({where:{kind:content.kind,archivedAt:null,locale:content.locale==="en"?"es":"en",routes:{some:{path:otherPath(path,content.locale),redirectSource:null}}},select:{id:true}}):null;
       const entries = await tx.revision.findMany({
         where: { contentId, sequence: before ? { lt: before } : undefined },
         orderBy: { sequence: "desc" }, take: pageSize + 1, select: summary,

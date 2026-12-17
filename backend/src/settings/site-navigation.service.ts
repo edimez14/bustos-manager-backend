@@ -126,9 +126,10 @@ export class SiteNavigationService {
           await tx.mediaUse.deleteMany({ where: { draftId: contentId, location } });
         }
       }
+      await syncDraft(tx, draft, contentId, actorId);
       await recordActivity(tx, { actorId, action: "settings.navigation.save", entityType: "Content", entityId: contentId, result: "success" });
       return { id: contentId, lockVersion: version + 1, baseRevisionId: draft?.baseRevisionId ?? null };
-    });
+    }, editingTimeout);
   }
 
   // código nuevo edizon

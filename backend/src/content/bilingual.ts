@@ -21,9 +21,9 @@ export function otherPath(path: string, locale: string) {
 const fields = new Set(("heading title intro text body paragraph description label placeholder message caption alt altText imageAlt logoAlt " +
   "eyebrow subtitle question answer content buttonTextLabel menuLabel ctaLabel brandDescription privacyLabel contactTitle disclaimer " +
   "backToTopLabel submitLabel notice successHeading successMessage errorMessage footnote privacyText privacySuffix whatsappIntro sectionName " +
-  "sourceTitle sourceText asideTitle asideText asideLabel asideButton backLabel summary short quote options").split(" "));
+  "contactText profileTitle profileText profileLink byline sourceTitle sourceText asideTitle asideText asideLabel asideButton backLabel summary short quote options").split(" "));
 const glossary = new Map(Object.entries({
-  "Inicio":"Home", "Nosotros":"About us", "Áreas de práctica":"Practice areas", "Equipo":"Team", "Recursos":"Resources",
+  "[Borrador sin título]":"[Untitled draft]", "Inicio":"Home", "Nosotros":"About us", "Áreas de práctica":"Practice areas", "Equipo":"Team", "Recursos":"Resources",
   "Preguntas frecuentes":"Frequently asked questions", "Contacto":"Contact", "Hablemos":"Let’s talk",
   "Hablemos de su caso":"Let's talk about your case", "Enviar consulta":"Send inquiry", "Leer más":"Read more",
 }));
@@ -75,7 +75,7 @@ export async function localizedChanges(before: unknown, next: unknown, target: u
     for (const [prop, item] of Object.entries(b)) {
       if (prop === "notes") continue;
       if (prop === "id" && c.id) continue;
-      if (equal(a[prop], item) && peer !== undefined) continue;
+      if (equal(a[prop], item) && c[prop] !== undefined) continue;
       result[prop] = visit(a[prop], item, c[prop], prop, lookup);
     }
     return result;
@@ -129,7 +129,20 @@ export async function syncDraft(tx: Tx, previous: Pick<Draft,"contentId"|"title"
     updated.title = source.title;
   }
   const translated = await localizedChanges(base,updated,dest,locale);
-  const nextBlocks = current.map(item => translated[item.id]);
+  // A missing override means "use the native layout", even if the previous
+  // source already lacked that override. Never inherit stale offsets from a peer.
+  const nextBlocks:unknown[] = current.map(item => {
+    const next = object(translated[item.id]);
+    for (const key of ["style","imageOverrides","boxOverrides","textStyles","iconOverrides","variant","visible","locked"] as const) {
+      if (item[key] === undefined) delete next[key];
+      else next[key] = item[key];
+    }
+    const edits = object(next.edits);
+    for (const key of Object.keys(edits)) if (!(key in (item.edits ?? {}))) delete edits[key];
+    if (!Object.keys(edits).length) delete next.edits;
+    if (!item.elements?.length) delete next.elements;
+    return next;
+  });
   // Do not discard independent sections created in the target before pairing.
   for (const [index,block] of existing.entries()) if (!used.has(block.id)) nextBlocks.splice(index,0,block);
   const blocks = validateEditorialBlocks(kind,nextBlocks);

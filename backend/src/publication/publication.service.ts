@@ -64,10 +64,10 @@ export class PublicationService {
     try {
       return await this.db.$transaction(async tx => {
         const result = await this.publishOne(tx, input);
-        if (process.env.BUSTOS_BILINGUAL !== "1" || result.repeated) return result;
+        if (process.env.BUSTOS_BILINGUAL !== "1") return result;
         const source = await tx.draft.findUniqueOrThrow({where:{contentId:input.id},include:{content:true}});
         const link = jsonObject(jsonObject(source.metadata).localePeer);
-        if (typeof link.id !== "string") return result;
+        if (typeof link.id !== "string" || (result.repeated && !link.restored)) return result;
         const peer = await tx.draft.findUnique({where:{contentId:link.id},include:{content:true}});
         const reverse = jsonObject(jsonObject(peer?.metadata).localePeer);
         if (!peer || peer.content.locale === source.content.locale || peer.content.kind !== source.content.kind ||
@@ -80,7 +80,7 @@ export class PublicationService {
         for (const [draft,version] of [[source,result.lockVersion],[peer,paired.lockVersion]] as const) {
           const meta = jsonObject(draft.metadata);
           await tx.draft.update({where:{contentId:draft.contentId},data:{metadata:{
-            ...meta,localePeer:{...jsonObject(meta.localePeer),version}
+            ...meta,localePeer:{...jsonObject(meta.localePeer),restored:false,version}
           } as Prisma.InputJsonObject}});
         }
         return result;
@@ -151,6 +151,8 @@ export class PublicationService {
         if (draft.content.routes.length > 1 || (route && route.path !== path && !moving)) {
           throw new ConflictException("Este contenido ya tiene una ruta publicada");
         }
+        if(draft.content.kind==="ARTICLE" && ["[Borrador sin título]","[Untitled draft]"].includes(draft.title))
+          throw new BadRequestException("Escribe el título del artículo antes de publicar.");
         const blocks = validateEditorialBlocks(draft.content.kind, draft.blocks);
         const metadata = { ...jsonObject(seoMetadata(draft.metadata)) };
         delete metadata.localePeer;

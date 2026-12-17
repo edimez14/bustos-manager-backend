@@ -1,3 +1,4 @@
+import {articleBody} from "../posts/article-body";
 import { publishedRelated } from "../public/published-related";
 import { randomUUID } from "node:crypto";
 import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
@@ -78,7 +79,7 @@ export class PreviewService {
         id: data.content.id,
         path: route?.path ?? "/",
         locale: data.content.locale,
-        revision: { id: snapshotId, sequence: draft?.lockVersion ?? revision?.sequence ?? 1, blocks },
+        revision: { id: snapshotId, sequence: draft?.lockVersion ?? revision?.sequence ?? 1, blocks:data.content.kind==="ARTICLE"?articleBody(blocks):blocks },
         metadata: {
           ...(data.metadata && typeof data.metadata === "object" && !Array.isArray(data.metadata) ? data.metadata : {}),
           title: data.title, kind: data.content.kind, related,

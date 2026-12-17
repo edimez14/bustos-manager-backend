@@ -163,6 +163,9 @@ export class ContentArchiveController {
         },
       });
       if (!content) throw new NotFoundException("No se encontró el contenido archivado en la papelera");
+      if (await tx.originalRevision.findUnique({where:{contentId:id}})) {
+        throw new ConflictException("Este contenido conserva una versión original protegida y no se puede eliminar definitivamente.");
+      }
       if (content.routes.some((route) => protectedRoutes.has(route.path))) {
         throw new ConflictException("Este contenido está asociado a una ruta esencial y no puede eliminarse");
       }

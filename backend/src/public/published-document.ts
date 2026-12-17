@@ -1,3 +1,4 @@
+import {articleBody} from "../posts/article-body";
 import { Controller, Get, NotFoundException, Query } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
@@ -58,7 +59,7 @@ export async function toPublicDocument(tx: Prisma.TransactionClient, path: strin
   const social = media["seo:open-graph"] ?? featuredImage;
   return {
     id: content.id, path, locale: content.locale,
-    revision: { id: current.id, sequence: current.sequence, blocks },
+    revision: { id: current.id, sequence: current.sequence, blocks:article?articleBody(blocks):blocks },
     metadata: {
       title: current.title, kind: content.kind, seo: {
         title: effective.title, description: effective.description,
